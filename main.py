@@ -1,8 +1,11 @@
 import asyncio
-from app.ingestion.loader import DocumentLoader
+
 from app.ingestion.chunker import ChunkingService
+from app.ingestion.loader import DocumentLoader
 from app.services.embeddings import EmbeddingService
 from app.services.indexing import IndexingService
+from app.services.vector_store import VectorStoreServices
+from app.services.retrieval import RetrivalService
 
 
 async def main():
@@ -16,6 +19,8 @@ async def main():
     embedding_service = EmbeddingService()
     indexing_service = IndexingService(embedding_service)
 
+    vector_store = VectorStoreServices()
+
     try:
         documents = loader.load("data/sample.pdf")
 
@@ -26,22 +31,16 @@ async def main():
 
         embedded_chunks = await indexing_service.embed_chunks(chunks)
 
+        vector_store.store_chunks(embedded_chunks)
+
+        print(f"Documents extracted: {len(documents)}")
         print(f"Total chunks: {len(chunks)}")
         print(f"Total embedded chunks: {len(embedded_chunks)}")
-
-        for item in embedded_chunks:
-            chunk = item["chunk"]
-            embedding = item["embedding"]
-
-            print("\n------------------------------")
-            print(f"Source: {chunk.source}")
-            print(f"Page: {chunk.page_number}")
-            print(f"Chunk index: {chunk.chunk_index}")
-            print(f"Embedding dimensions: {len(embedding)}")
-            print(f"First 5 values: {embedding[:5]}")
+        print("Chunks successfully stored in Qdrant!")
 
     finally:
         await embedding_service.close()
+        vector_store.close()
 
 
 if __name__ == "__main__":
