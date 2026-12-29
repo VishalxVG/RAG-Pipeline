@@ -1,8 +1,11 @@
+import asyncio
 from app.ingestion.loader import DocumentLoader
 from app.ingestion.chunker import ChunkingService
+from app.services.embeddings import EmbeddingService
+from app.services.indexing import IndexingService
 
 
-def main():
+async def main():
     loader = DocumentLoader()
 
     chunker = ChunkingService(
@@ -10,38 +13,36 @@ def main():
         chunk_overlap=300,
     )
 
-    files = [
-        "data/sample.txt",
-        "data/sample.md",
-        "data/sample.pdf",
-    ]
+    embedding_service = EmbeddingService()
+    indexing_service = IndexingService(embedding_service)
 
-    for file_path in files:
-        print(f"\n{'=' * 60}")
-        print(f"Processing: {file_path}")
+    try:
+        documents = loader.load("data/sample.pdf")
 
-        try:
-            documents = loader.load(file_path)
+        chunks = []
 
-            all_chunks = []
+        for document in documents:
+            chunks.extend(chunker.chunk_document(document))
 
-            for document in documents:
-                chunks = chunker.chunk_document(document)
-                all_chunks.extend(chunks)
+        embedded_chunks = await indexing_service.embed_chunks(chunks)
 
-            print(f"Document extracted: {len(documents)}")
-            print(f"Total chunks generated: {len(all_chunks)}")
+        print(f"Total chunks: {len(chunks)}")
+        print(f"Total embedded chunks: {len(embedded_chunks)}")
 
-            for chunk in all_chunks:
-                print(f"\nChunk Index : {chunk.chunk_index}")
-                print(f"Source:{chunk.source}")
-                print(f"Page : {chunk.page_number}")
-                print(f"Characters: {len(chunk.content)}")
-                print(f"Content:\n{chunk.content[:400]}")
+        for item in embedded_chunks:
+            chunk = item["chunk"]
+            embedding = item["embedding"]
 
-        except Exception as error:
-            print(f"Error : {error}")
+            print("\n------------------------------")
+            print(f"Source: {chunk.source}")
+            print(f"Page: {chunk.page_number}")
+            print(f"Chunk index: {chunk.chunk_index}")
+            print(f"Embedding dimensions: {len(embedding)}")
+            print(f"First 5 values: {embedding[:5]}")
+
+    finally:
+        await embedding_service.close()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
