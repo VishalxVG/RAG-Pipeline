@@ -4,8 +4,8 @@ from app.ingestion.chunker import ChunkingService
 from app.ingestion.loader import DocumentLoader
 from app.services.embeddings import EmbeddingService
 from app.services.indexing import IndexingService
-from app.services.vector_store import VectorStoreServices
 from app.services.retrieval import RetrivalService
+from app.services.vector_store import VectorStoreServices
 
 
 async def main():
