@@ -15,7 +15,7 @@ async def main():
     )
 
     try:
-        query = "Compatibility with other management system standards?"
+        query = "What are the four categories of information security controls listed in Annex A?"
 
         results = await retrieval_service.retrieve(query=query, limit=5)
 

@@ -1,14 +1,18 @@
+import shutil
+import uuid
+from pathlib import Path
+
 from qdrant_client import QdrantClient, models
 
 from app.core.config import settings
-
-import uuid
 
 
 class VectorStoreServices:
     def __init__(self):
 
-        self.client = QdrantClient(path="./qdrant_data")
+        self.storage_path = Path(__file__).resolve().parents[2] / "qdrant_data"
+
+        self.client = QdrantClient(path=str(self.storage_path))
 
         self.collection_name = "rag_documents"
 
@@ -79,6 +83,34 @@ class VectorStoreServices:
         )
 
         return results.points
+
+    def reset_collection(self):
+
+        print("\n--- RESET DIAGNOSTICS ---")
+
+        print(
+            "Points before reset:",
+            self.client.count(collection_name=self.collection_name, exact=True).count,
+        )
+
+        # Close SQLite connections and release the storage lock.
+        self.client.close()
+
+        # Remove the entire local Qdrant database.
+        if self.storage_path.exists():
+            shutil.rmtree(self.storage_path)
+
+        # Create a completely fresh Qdrant client.
+        self.client = QdrantClient(path=str(self.storage_path))
+
+        self._create_collection()
+
+        print(
+            "Points after reset:",
+            self.client.count(collection_name=self.collection_name, exact=True).count,
+        )
+
+        print("--- END RESET DIAGNOSTICS ---\n")
 
     def close(self):
         self.client.close()

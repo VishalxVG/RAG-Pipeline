@@ -20,6 +20,7 @@ async def main():
     indexing_service = IndexingService(embedding_service)
 
     vector_store = VectorStoreServices()
+    vector_store.reset_collection()
 
     try:
         documents = loader.load("data/sample.pdf")
